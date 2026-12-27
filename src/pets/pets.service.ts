@@ -27,9 +27,13 @@ export class PetsService {
   constructor(
     @InjectModel(Pet.name) private readonly petModel: Model<PetDocument>,
     @InjectConnection() private connection: Connection,
-  ) { }
+  ) {}
 
-  async create(petBody: CreatePetDto, userId: string) {
+  async create(
+    petBody: CreatePetDto,
+    userId: string,
+    file: Express.Multer.File,
+  ) {
     const amount = await this.petModel.countDocuments({
       owner: userId,
       archivedAt: null,
@@ -41,7 +45,13 @@ export class PetsService {
       );
     }
 
-    return await this.petModel.create({ ...petBody, owner: userId });
+    const photoId = await this.savePhoto(file, userId);
+
+    return await this.petModel.create({
+      ...petBody,
+      owner: userId,
+      photoId,
+    });
   }
 
   async get(data: GetPets) {
@@ -106,17 +116,10 @@ export class PetsService {
     return new GridFSBucket(this.connection.db!, { bucketName: 'petPhotos' });
   }
 
-  async uploadPhoto(petId: string, ownerId: string, file: Express.Multer.File) {
-    if (!file) {
-      throw new BadRequestException('Upload a file!');
-    }
-
-    const petDoc = await this.petModel.findOne({ _id: petId, owner: ownerId });
-
-    if (!petDoc) {
-      throw new NotFoundException('Pet not found');
-    }
-
+  private async savePhoto(
+    file: Express.Multer.File,
+    ownerId: string,
+  ): Promise<Types.ObjectId> {
     let resizedPhoto: Buffer;
 
     try {
@@ -137,7 +140,6 @@ export class PetsService {
 
     const uploadStream = bucket.openUploadStream(file.originalname, {
       metadata: {
-        petId: petDoc.id,
         ownerId,
         contentType: file.mimetype,
       },
@@ -149,13 +151,29 @@ export class PetsService {
       uploadStream.end(resizedPhoto);
     });
 
+    return uploadStream.id;
+  }
+
+  async uploadPhoto(petId: string, ownerId: string, file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('Upload a file!');
+    }
+
+    const petDoc = await this.petModel.findOne({ _id: petId, owner: ownerId });
+
+    if (!petDoc) {
+      throw new NotFoundException('Pet not found');
+    }
+
+    const newPhotoId = await this.savePhoto(file, ownerId);
+
     const oldPhotoId = petDoc.photoId;
 
-    petDoc.photoId = uploadStream.id;
+    petDoc.photoId = newPhotoId;
     await petDoc.save();
 
     if (oldPhotoId) {
-      await bucket.delete(oldPhotoId);
+      await this.getPhotoBucket().delete(oldPhotoId);
     }
 
     return petDoc;

@@ -38,11 +38,35 @@ export class PetsController {
   ) {}
 
   @Post('')
+  @UseGuards(UserThrottlerGuard)
+  @Throttle({ 'photo-upload': { limit: 10, ttl: ONE_HOUR } })
+  @UseInterceptors(
+    FileInterceptor('photo', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, callback) => {
+        const allowed = ['image/jpeg', 'image/png'];
+        if (!allowed.includes(file.mimetype)) {
+          return callback(
+            new BadRequestException('Invalid format. Use JPEG or PNG'),
+            false,
+          );
+        }
+        callback(null, true);
+      },
+    }),
+  )
   async createPet(
     @Body() body: CreatePetDto,
+    @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: jwtStrategy.AuthenticatedUser,
   ) {
-    const response = await this.petsService.create(body, user.userId);
+    if (!file) {
+      throw new BadRequestException('Pet photo is required');
+    }
+
+    await this.validatePetPhoto(file);
+
+    const response = await this.petsService.create(body, user.userId, file);
     return response;
   }
 
@@ -89,7 +113,7 @@ export class PetsController {
 
   @Post('/:id/photo')
   @UseGuards(UserThrottlerGuard)
-  @Throttle({ 'photo-upload': { limit: 3, ttl: ONE_HOUR } })
+  @Throttle({ 'photo-upload': { limit: 10, ttl: ONE_HOUR } })
   @UseInterceptors(
     FileInterceptor('photo', {
       limits: { fileSize: 5 * 1024 * 1024 },
@@ -110,22 +134,7 @@ export class PetsController {
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: jwtStrategy.AuthenticatedUser,
   ) {
-    const isAnimal = await this.moderationService.validateImage(
-      file.buffer,
-      file.mimetype,
-    );
-
-    if (!isAnimal) {
-      throw new BadRequestException('Image must contain a pet');
-    }
-
-    const isSafe = await this.moderationService.validateContentSafety(
-      file.buffer,
-    );
-
-    if (!isSafe) {
-      throw new BadRequestException('Image contains NSFW content');
-    }
+    await this.validatePetPhoto(file);
 
     return this.petsService.uploadPhoto(petId, user.userId, file);
   }
@@ -163,5 +172,24 @@ export class PetsController {
     await this.petsService.getById(user.userId, id);
 
     return this.qrScanService.getScans(id);
+  }
+
+  private async validatePetPhoto(file: Express.Multer.File) {
+    const isAnimal = await this.moderationService.validateImage(
+      file.buffer,
+      file.mimetype,
+    );
+
+    if (!isAnimal) {
+      throw new BadRequestException('Image must contain a pet');
+    }
+
+    const isSafe = await this.moderationService.validateContentSafety(
+      file.buffer,
+    );
+
+    if (!isSafe) {
+      throw new BadRequestException('Image contains NSFW content');
+    }
   }
 }
