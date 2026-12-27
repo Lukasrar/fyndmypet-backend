@@ -7,8 +7,9 @@ import { PetsModule } from './pets/pets.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { FIFTEEN_MINUTES } from './util/index.js';
+import { FIFTEEN_MINUTES, ONE_HOUR } from './util/index.js';
 import { QrScanModule } from './qr-scan/qr-scan.module.js';
+import { ModerationModule } from './moderation/moderation.module.js';
 
 @Module({
   imports: [
@@ -26,11 +27,17 @@ import { QrScanModule } from './qr-scan/qr-scan.module.js';
         ttl: FIFTEEN_MINUTES,
         limit: 5,
       },
+      {
+        name: 'photo-upload',
+        ttl: ONE_HOUR,
+        limit: 10,
+      },
     ]),
     PetsModule,
     UsersModule,
     AuthModule,
     QrScanModule,
+    ModerationModule,
   ],
   controllers: [AppController],
   providers: [AppService],
