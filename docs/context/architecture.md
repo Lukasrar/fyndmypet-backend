@@ -7,7 +7,7 @@
 - **Users** (`src/users/`): hashes passwords with bcrypt inside the service.
 - **Pets** (`src/pets/`): `PetsService` holds pet rules, GridFS photos and public reads. `PetsModule` also registers `PhotosController` and `PublicController`.
 - **QrScan** (`src/qr-scan/`): service exported to `PetsModule`.
-- **Moderation** (`src/moderation/`): registered, still empty.
+- **Moderation** (`src/moderation/`): `ModerationService` calls Azure AI Vision (dog or cat?) and Azure AI Content Safety (inappropriate?) with native `fetch`. Used by the pets controller.
 
 ## Routes
 
@@ -36,7 +36,7 @@ No global prefix. Request and response details are in `README.md`.
 1. Signup returns the user without a token; signin (email + password) returns access token (15 min), refresh token (30 days) and the user without the hash. `refresh` returns a new access token.
 2. Forgot password: one call matches username, email and ZIP code and sets the new password; generic 401; 5 requests per 15 min per IP, in memory.
 3. Create pet: refused with 422 at 10 active pets.
-4. Photo: JPEG or PNG up to 5 MB, resized with `sharp` to fit 1024x1024, stored, old one deleted after the new one is saved.
+4. Photo (`POST /pets` and `POST /pets/:id/photo`): JPEG or PNG up to 5 MB, moderated before anything is saved (400 if rejected, 503 if Azure is unavailable), 10 requests per hour per user, resized with `sharp` to fit 1024x1024, stored, old one deleted after the new one is saved.
 5. QR: the public read returns an allow list; the scan is a separate call, so link previews do not create scans and location can arrive later. It takes the token, never a pet id.
 6. Lost: `mark-lost` keeps the original `lostSince`; `unmark-lost` clears the three fields.
 
@@ -45,17 +45,9 @@ No global prefix. Request and response details are in `README.md`.
 - Signin accepting email or username; a DTO for signin and refresh (today they are not validated).
 - Pet weight and health/behaviour notes (in the design, not in the schema).
 - WebP upload; lower photo quality or size (target 100 to 200 KB, because Atlas free has 512 MB).
-- Photo required on the backend.
 - Range check for latitude and longitude; minimum for reward in the DTO.
 - ZIP code, email and username normalization.
 - Pagination of the lost list.
-
-## Known gaps
-
-- `markLost` and `unmarkLost` call `save()` without `await` (lint errors).
-- `uploadPhoto`, `revokeQr`, `markLost` and `unmarkLost` do not check the id format, so a malformed id is a 500 instead of 404.
-- Name and color need at least 3 characters, so a two-letter pet name is refused.
-- The public pet response omits `yearsOld` and `size`, which the design shows.
 
 ## Decisions
 
