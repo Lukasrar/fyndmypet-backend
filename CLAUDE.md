@@ -8,11 +8,8 @@ The code still says `findmypet` (package, README, folder); the product name is `
 
 ## How to help here
 
-- The owner writes the backend by hand to learn. Do not write backend code for them unless they ask for it.
-- Go one small step at a time: explain the why in plain Portuguese before showing code, ask reasoning questions, and move on only when they say they understood or finished.
 - A direct request ("give me a valid body", "what is this error?") gets a short direct answer, not a lesson.
 - If they say they are confused: fewer technical terms, one thing at a time, redraw who calls whom, no new code.
-- They sometimes pick the weaker option on purpose to practise. Name the trade-off and let them.
 - Talk in informal, direct Portuguese. MVP first; write down what was postponed (TODO) instead of hiding it.
 - Name security and privacy conflicts clearly so they can decide.
 - Frontend work is done elsewhere from task cards. Do not implement it unless asked.
@@ -47,7 +44,7 @@ The code still says `findmypet` (package, README, folder); the product name is `
 - `src/public/`: routes without login (QR page, lost list, scan)
 - `src/photos/`: serves a stored photo
 - `src/qr-scan/`: scan model and service
-- `src/moderation/`: photo moderation, in progress (empty service)
+- `src/moderation/`: photo moderation with Azure (dog or cat, inappropriate content)
 - `migrations/`: hand-written migrate-mongo migrations
 
 ## Read when needed

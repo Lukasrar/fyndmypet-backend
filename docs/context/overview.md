@@ -36,21 +36,17 @@ Design work goes one screen or decision at a time, desktop and mobile, with appr
 
 Old landing copy mentions instant scan alerts. That was Web Push; the real benefit is scan history and map.
 
+## Photo moderation (BE-15, done)
+
+Rejects photos that are not a dog or cat, or are inappropriate.
+
+- Two services: Azure AI Vision tags (dog or cat?), then Azure AI Content Safety (inappropriate?). Free F0 tier, East US (Brazil South lacked image harms).
+- Accepts a dog or cat regardless of the pet's registered species: a dog or cat tag (such as `puppy` or `kitten`) with confidence above 0.5; `animal` alone is not enough.
+- Rejects when any Content Safety severity is above 2.
+- Runs inside `POST /pets` and `POST /pets/:id/photo`, before saving. A rejection returns 400 with the reason; an Azure failure returns 503 and does not approve.
+- No manual review queue and no migration of existing pets. Text moderation is later.
+
 ## In progress
-
-### BE-15: photo moderation with Azure
-
-Goal: reject photos that are not a dog or cat, or are inappropriate.
-
-- Two services: Azure AI Content Safety (inappropriate?) and Azure AI Vision tags (dog or cat?). Free F0 tier, East US (Brazil South lacked image harms).
-- Accept a dog or cat regardless of the pet's registered species. Require tag `dog` or `cat` with confidence >= 0.6; `animal` alone is not enough.
-- Reject when any Content Safety severity is >= 4.
-- Reject with a visible reason. No manual review queue. Text moderation is later.
-- Flow: validate before saving anything. An authenticated upload (proposed `POST /pets/photo`) checks the photo; only an approved one is stored and returns a `photoId`; the pet is then created or edited with it, and the backend checks the photo belongs to that guardian. A rejection stores nothing.
-- No migration of existing pets.
-- Replaced plan, do not revive: `pending/approved/rejected` status on the pet.
-- Next steps: `ModerationService` using native `fetch` (no SDK), validated upload route, pet accepting `photoId` with ownership check, frontend order change, tests (pet approved; no animal rejected; inappropriate rejected; Azure down does not approve), Render variables.
-- Code today: empty module and service, Azure variables in `.env.example`.
 
 ### FE-14: lost-pet poster for Instagram (frontend only)
 
@@ -60,7 +56,7 @@ PENDING: approval of the photo-led v2 layout (v1 was judged too poor) and of sho
 
 ## Board
 
-`BE` cards belong to the owner, `FE` cards to another agent. Known state: BE-01 to 09, 11, 13, 14 done; BE-15 in progress; BE-10 and FE-12 (push) postponed; BE-12 (tests) and BE-16 (adoption) backlog; FE-01 to 11 done; FE-14 to do.
+`BE` cards belong to the owner, `FE` cards to another agent. Known state: BE-01 to 09, 11, 13, 14, 15 done; BE-10 and FE-12 (push) postponed; BE-12 (tests) and BE-16 (adoption) backlog; FE-01 to 11 done; FE-14 to do.
 
 For BE-12, prioritize rules over coverage: auth, other guardian gets 404, public token leaks no private data, recovery has a generic error and a limit.
 
