@@ -6,11 +6,13 @@ import { PetsService } from './pets.service.js';
 import { PhotosController } from '../photos/photos.controller.js';
 import { PublicController } from '../public/public.controller.js';
 import { QrScanModule } from '../qr-scan/qr-scan.module.js';
+import { ModerationModule } from '../moderation/moderation.module.js';
 
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: Pet.name, schema: PetMongooseSchema }]),
     QrScanModule,
+    ModerationModule,
   ],
   controllers: [PetsController, PhotosController, PublicController],
   providers: [PetsService],

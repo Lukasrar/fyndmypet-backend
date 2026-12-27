@@ -23,6 +23,10 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import 'multer';
 import { MarkLostDto } from '../auth/dtos/mark-lost.dto.js';
 import { QrScanService } from '../qr-scan/qr-scan.service.js';
+import { ModerationService } from '../moderation/moderation.service.js';
+import { UserThrottlerGuard } from './common/guards/user-throttler.guard.js';
+import { Throttle } from '@nestjs/throttler';
+import { ONE_HOUR } from '../util/index.js';
 
 @Controller('pets')
 @UseGuards(JwtAuthGuard)
@@ -30,6 +34,7 @@ export class PetsController {
   constructor(
     private readonly petsService: PetsService,
     private readonly qrScanService: QrScanService,
+    private readonly moderationService: ModerationService,
   ) {}
 
   @Post('')
@@ -83,6 +88,8 @@ export class PetsController {
   }
 
   @Post('/:id/photo')
+  @UseGuards(UserThrottlerGuard)
+  @Throttle({ 'photo-upload': { limit: 3, ttl: ONE_HOUR } })
   @UseInterceptors(
     FileInterceptor('photo', {
       limits: { fileSize: 5 * 1024 * 1024 },
@@ -103,6 +110,23 @@ export class PetsController {
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: jwtStrategy.AuthenticatedUser,
   ) {
+    const isAnimal = await this.moderationService.validateImage(
+      file.buffer,
+      file.mimetype,
+    );
+
+    if (!isAnimal) {
+      throw new BadRequestException('Image must contain a pet');
+    }
+
+    const isSafe = await this.moderationService.validateContentSafety(
+      file.buffer,
+    );
+
+    if (!isSafe) {
+      throw new BadRequestException('Image contains NSFW content');
+    }
+
     return this.petsService.uploadPhoto(petId, user.userId, file);
   }
 

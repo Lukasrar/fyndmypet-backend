@@ -27,7 +27,7 @@ export class PetsService {
   constructor(
     @InjectModel(Pet.name) private readonly petModel: Model<PetDocument>,
     @InjectConnection() private connection: Connection,
-  ) {}
+  ) { }
 
   async create(petBody: CreatePetDto, userId: string) {
     const amount = await this.petModel.countDocuments({
