@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsIn,
   IsNumber,
@@ -25,6 +26,7 @@ export class CreatePetDto {
   sex: 'M' | 'F';
 
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Max(25)
   yearsOld?: number;
@@ -44,6 +46,7 @@ export class CreatePetDto {
   description?: string;
 
   @IsOptional()
+  @Type(() => Number)
   @IsNumber()
   @Max(10000)
   reward?: number;
