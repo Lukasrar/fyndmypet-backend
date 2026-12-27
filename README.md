@@ -1,4 +1,4 @@
-# FindMyPet API
+# fyndmypet API
 
 Backend API built with NestJS for user registration and lost or found pet management.
 
@@ -9,6 +9,8 @@ Backend API built with NestJS for user registration and lost or found pet manage
 - Passport JWT
 - class-validator and class-transformer
 - bcrypt
+- sharp
+- Azure AI Vision and Azure AI Content Safety (photo moderation)
 - Vitest
 
 ## Requirements
@@ -31,9 +33,14 @@ Configure the variables:
 MONGODB_URI=mongodb://localhost:27017/findmypet
 JWT_SECRET=a-strong-secret-key
 PORT=3000
+FRONTEND_URL=
+AZURE_CONTENT_SAFETY_ENDPOINT=
+AZURE_CONTENT_SAFETY_KEY=
+AZURE_VISION_ENDPOINT=
+AZURE_VISION_KEY=
 ```
 
-`PORT` is optional and defaults to `3000`.
+`PORT` is optional and defaults to `3000`. `FRONTEND_URL` is the origin allowed by CORS. The Azure variables are needed to create pets and upload photos.
 
 Install dependencies and run the application:
 
@@ -46,7 +53,7 @@ The API will be available at `http://localhost:3000`.
 
 ## Conventions
 
-- Request bodies must use `application/json`.
+- Request bodies must use `application/json`, except `POST /pets` and `POST /pets/:id/photo`, which use `multipart/form-data`.
 - Fields that are not recognized by a DTO are rejected.
 - Invalid fields, formats, or sizes return `400 Bad Request`.
 - Protected routes require a JWT in the header:
@@ -291,9 +298,18 @@ The `archivedAt` field indicates when the pet was archived.
 
 #### `POST /pets`
 
-Creates a pet owned by the authenticated user.
+Creates a pet owned by the authenticated user. A photo is required.
 
-**Request body**
+**Request**
+
+- Content type: `multipart/form-data`
+- The pet fields above, plus the `photo` file field
+- Photo: JPEG or PNG, up to 5 MB
+
+The photo is moderated before anything is saved: it must show a dog or a cat and pass the content safety check.
+A user can have at most 10 active pets.
+
+Example of the pet fields:
 
 ```json
 {
@@ -311,12 +327,15 @@ Creates a pet owned by the authenticated user.
 
 **Response `201 Created`**
 
-Returns the created pet, including `_id`, `owner`, `createdAt`, and `updatedAt`.
+Returns the created pet, including `_id`, `owner`, `photoId`, `createdAt`, and `updatedAt`.
 
 **Errors**
 
-- `400 Bad Request`: invalid data.
+- `400 Bad Request`: invalid data, missing or invalid photo, or photo rejected by moderation.
 - `401 Unauthorized`: missing, invalid, or expired token.
+- `422 Unprocessable Entity`: limit of 10 active pets reached.
+- `429 Too Many Requests`: photo upload limit exceeded (10 per hour).
+- `503 Service Unavailable`: photo moderation is unavailable.
 
 #### `GET /pets`
 
@@ -430,7 +449,7 @@ Uploads or replaces the photo for a pet owned by the authenticated user.
 - Maximum file size: 5 MB
 - Allowed formats: JPEG and PNG
 
-The uploaded photo is resized to fit within 1024 x 1024 pixels.
+The photo is moderated like in `POST /pets`. The uploaded photo is resized to fit within 1024 x 1024 pixels.
 
 **Response `201 Created`**
 
@@ -438,7 +457,9 @@ Returns the updated pet document, including the new `photoId`.
 
 **Errors**
 
-- `400 Bad Request`: missing file or invalid JPEG/PNG format.
+- `400 Bad Request`: missing file, invalid JPEG/PNG format, or photo rejected by moderation.
+- `429 Too Many Requests`: photo upload limit exceeded (10 per hour).
+- `503 Service Unavailable`: photo moderation is unavailable.
 - `401 Unauthorized`: missing, invalid, or expired token.
 - `404 Not Found`: pet not found or owned by another user.
 
