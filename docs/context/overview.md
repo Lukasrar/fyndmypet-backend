@@ -4,7 +4,7 @@ Snapshot of 2026-12-27. Status changes: check the code and the task board.
 
 ## Purpose
 
-Help lost pets get home. Free and non-profit, for NGOs, shelters and people who help find pets; not a startup pitch. It is also the owner's practice and portfolio project, so learning matters as much as the product. The working name "Beleza" was dropped; renaming to cover adoption was considered and rejected (2026-12-18).
+Help lost pets get home. Free and non-profit, for NGOs, shelters and people who help find pets; not a startup pitch. The working name "Beleza" was dropped; renaming to cover adoption was considered and rejected (2026-12-18).
 
 ## Users
 
@@ -56,7 +56,7 @@ PENDING: approval of the photo-led v2 layout (v1 was judged too poor) and of sho
 
 ## Board
 
-`BE` cards belong to the owner, `FE` cards to another agent. Known state: BE-01 to 09, 11, 13, 14, 15 done; BE-10 and FE-12 (push) postponed; BE-12 (tests) and BE-16 (adoption) backlog; FE-01 to 11 done; FE-14 to do.
+`BE` cards are backend, `FE` cards are frontend. Known state: BE-01 to 09, 11, 13, 14, 15 done; BE-10 and FE-12 (push) postponed; BE-12 (tests) and BE-16 (adoption) backlog; FE-01 to 11 done; FE-14 to do.
 
 For BE-12, prioritize rules over coverage: auth, other guardian gets 404, public token leaks no private data, recovery has a generic error and a limit.
 
